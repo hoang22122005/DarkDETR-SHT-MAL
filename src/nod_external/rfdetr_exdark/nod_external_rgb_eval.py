@@ -48,6 +48,10 @@ def _bundle(config: dict) -> Path:
         if len(ann_matches) != 1:
             raise RuntimeError(f'Expected one private NOD Test dataset root, found {ann_matches}')
         out = ann_matches[0].parents[1]
+    return out
+
+
+def _verify_dataset(out: Path, config: dict) -> None:
     ann = out / 'test/_annotations.coco.json'
     if sha(ann) != config['annotation_sha256']:
         raise RuntimeError('NOD Test annotation SHA mismatch')
@@ -57,7 +61,7 @@ def _bundle(config: dict) -> Path:
         raise RuntimeError('NOD Test image count or category mismatch')
     if sum(int(a['bbox'][2] <= 0 or a['bbox'][3] <= 0) for a in doc['annotations']) != 1:
         raise RuntimeError('Unexpected NOD Test degenerate box count')
-    if sum(int(p.is_file()) for p in (out / 'test').glob('*.JPG')) != 721:
+    if any(not (out / 'test' / image['file_name']).is_file() for image in doc['images']):
         raise RuntimeError('NOD Test JPEG coverage mismatch')
     for split in ('train', 'valid'):
         marker = json.loads((out / split / '_annotations.coco.json').read_text(encoding='utf-8-sig'))
@@ -65,7 +69,6 @@ def _bundle(config: dict) -> Path:
             raise RuntimeError(f'{split} marker contains data')
     print('NOD_BUNDLE_VERIFIED images=721 cameras=Nikon750:400,Sony_RX100m7:321 '
           'degenerate_gt=1 original_annotation_retained=True', flush=True)
-    return out
 
 
 def _state(root: Path, spec: dict) -> dict[str, torch.Tensor]:
@@ -185,13 +188,14 @@ def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO,
     return answer
 
 
-def run(config: dict) -> dict:
+def run(config: dict, *, dataset: Path | None = None, output: Path = Path('/kaggle/working')) -> dict:
     if config['cohort'] != 'NOD-EXTERNAL-RGB-JPEG-TEST-20261114' or config['seed'] != 42:
         raise RuntimeError('NOD external protocol mismatch')
     allowed = {'m0', 'sht', 'mal', 'dfm', 'duo_mal_dfm'}
     if not config['candidates'] or any(x not in allowed for x in config['candidates']):
         raise RuntimeError('Invalid NOD candidate list')
-    data_dir = _bundle(config)
+    data_dir = _bundle(config) if dataset is None else dataset.resolve()
+    _verify_dataset(data_dir, config)
     gt = COCO(str(data_dir / 'test/_annotations.coco.json'))
     if set(gt.cats) != {1, 2, 3} or len(gt.imgs) != 721:
         raise RuntimeError('NOD COCO ground truth mismatch')
@@ -210,7 +214,7 @@ def run(config: dict) -> dict:
         states['duo_mal_dfm'] = uniform_weight_soup(states, ['mal', 'dfm'])
         print('NOD_SOUP_VERIFIED members=mal,dfm weights=0.5,0.5 '
               f'tensors={len(states["duo_mal_dfm"])}', flush=True)
-    dest = Path('/kaggle/working') / config['slug']
+    dest = output / config['slug']
     dest.mkdir(parents=True, exist_ok=True)
     write_json(dest / 'frozen_eval_plan.json', config)
     results = []
@@ -222,6 +226,6 @@ def run(config: dict) -> dict:
               'test_images': 721, 'camera_images': {k: len(v) for k, v in cameras.items()},
               'class_map_nod_to_exdark': NOD_TO_EXDARK, 'zero_area_gt_retained': 1,
               'no_nod_training_or_model_selection': True, 'results': results}
-    write_json(Path('/kaggle/working') / f'{config["slug"]}_results.json', report)
+    write_json(output / f'{config["slug"]}_results.json', report)
     print(f'NOD_RGB_SHARD_COMPLETE slug={config["slug"]} models={len(results)}', flush=True)
     return report

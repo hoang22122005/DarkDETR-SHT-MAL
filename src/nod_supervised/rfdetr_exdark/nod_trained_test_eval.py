@@ -1,4 +1,4 @@
-"""Evaluate the 4 NOD-trained 3-class checkpoints (+ 50/50 MAL+DFM weight soup) on NOD Test (721 images)."""
+"""Evaluate the three supervised 3-class checkpoints on NOD Test (721 images)."""
 from __future__ import annotations
 
 import gzip
@@ -209,9 +209,19 @@ def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO, cameras: dic
     }
 
 
-def run(config: dict[str, Any]) -> dict[str, Any]:
-    data_dir = _prepare_test_bundle(config["annotation_sha256"])
+def run(config: dict[str, Any], *, dataset: Path | None = None, checkpoints: Path | None = None,
+        output: Path = Path("/kaggle/working")) -> dict[str, Any]:
+    data_dir = _prepare_test_bundle(config["annotation_sha256"]) if dataset is None else dataset.resolve()
+    annotation = data_dir / "test/_annotations.coco.json"
+    if sha(annotation) != config["annotation_sha256"]:
+        raise RuntimeError("NOD Test annotation SHA mismatch")
     gt = COCO(str(data_dir / "test/_annotations.coco.json"))
+    if len(gt.imgs) != 721 or any(not (data_dir / "test" / image["file_name"]).is_file() for image in gt.imgs.values()):
+        raise RuntimeError("NOD Test image coverage mismatch")
+    for split in ("train", "valid"):
+        marker = json.loads((data_dir / split / "_annotations.coco.json").read_text(encoding="utf-8-sig"))
+        if marker["images"] or marker["annotations"]:
+            raise RuntimeError(f"{split} marker contains data")
     cameras = {"Nikon750": [], "Sony_RX100m7": []}
     for img_id, im in gt.imgs.items():
         cam = "Nikon750" if im["file_name"].startswith("DSC_") else "Sony_RX100m7"
@@ -220,18 +230,19 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
     states: dict[str, dict[str, torch.Tensor]] = {}
     ckpt_meta = {}
     for spec in config["sources"]:
-        matches = [p for p in Path("/kaggle/input").rglob(spec["file"]) if p.is_file()]
-        if not matches:
-            raise RuntimeError(f"Missing trained checkpoint {spec['file']} in /kaggle/input")
+        candidates = (checkpoints / spec["file"],) if checkpoints is not None else Path("/kaggle/input").rglob(spec["file"])
+        matches = [path for path in candidates if path.is_file()]
+        if len(matches) != 1:
+            raise RuntimeError(f"Expected one trained checkpoint {spec['file']}, found {len(matches)}")
         ckpt_p = matches[0]
         if sha(ckpt_p) != spec["sha256"]:
             raise RuntimeError(f"Checkpoint SHA-256 mismatch: {spec['name']}")
-        payload = torch.load(ckpt_p, map_location="cpu", weights_only=False)
+        payload = torch.load(ckpt_p, map_location="cpu", weights_only=True)
         states[spec["name"]] = payload["model"]
         ckpt_meta[spec["name"]] = {"file": ckpt_p.name, "sha256": sha(ckpt_p), "epoch": payload.get("epoch")}
         print(f"NOD_CKPT_LOADED name={spec['name']} sha256={ckpt_meta[spec['name']]['sha256']} epoch={ckpt_meta[spec['name']]['epoch']}", flush=True)
 
-    dest = Path("/kaggle/working") / config["slug"]
+    dest = output / config["slug"]
     dest.mkdir(parents=True, exist_ok=True)
     results = []
     for name in config["candidates"]:
@@ -246,6 +257,6 @@ def run(config: dict[str, Any]) -> dict[str, Any]:
         "checkpoints": ckpt_meta,
         "results": results,
     }
-    write_json(Path("/kaggle/working") / f"{config['slug']}_results.json", report)
+    write_json(output / f"{config['slug']}_results.json", report)
     print(f"NOD_TRAINED_TEST_COMPLETE slug={config['slug']} models={len(results)}", flush=True)
     return report

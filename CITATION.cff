@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the companion manuscript when using this software."
 title: "DarkDETR-SHT-MAL"
 type: software
+version: "1.0.0"
 authors:
   - given-names: Dang
     family-names: Hoang

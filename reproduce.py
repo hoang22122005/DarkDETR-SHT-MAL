@@ -53,8 +53,12 @@ def main():
     inspect.add_argument("split", nargs="+", choices=("train", "valid", "test"))
     nod_train = commands.add_parser("nod-train")
     nod_train.add_argument("variant", choices=variants)
-    commands.add_parser("nod-zero-shot")
-    commands.add_parser("nod-supervised-test")
+    nod_zero = commands.add_parser("nod-zero-shot")
+    nod_supervised = commands.add_parser("nod-supervised-test")
+    for command in (nod_zero, nod_supervised):
+        command.add_argument("--dataset", type=Path, help="Prepared NOD Test root. Defaults to the Kaggle input layout.")
+        command.add_argument("--output", type=Path, default=Path("/kaggle/working"), help="Parent directory for results.")
+    nod_supervised.add_argument("--checkpoints", type=Path, help="Directory with the three downloaded NOD checkpoints.")
     args = parser.parse_args()
 
     if args.command == "verify-exdark":
@@ -107,12 +111,12 @@ def main():
         sys.path.insert(0, str(ROOT / "src/nod_external"))
         from rfdetr_exdark.nod_external_rgb_eval import run
 
-        run(config("nod_external", "zero-shot"))
+        run(config("nod_external", "zero-shot"), dataset=args.dataset, output=args.output)
     else:
         sys.path.insert(0, str(ROOT / "src/nod_supervised"))
         from rfdetr_exdark.nod_trained_test_eval import run
 
-        run(config("nod_supervised", "test"))
+        run(config("nod_supervised", "test"), dataset=args.dataset, checkpoints=args.checkpoints, output=args.output)
 
 
 if __name__ == "__main__":
