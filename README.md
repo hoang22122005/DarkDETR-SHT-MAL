@@ -73,7 +73,7 @@ Replace `sht-mal` with `baseline` or `sht` for the matched controls. Exact repla
 
 ### NOD
 
-For both evaluation protocols, prepare the following root using the 721 official NOD RGB JPEGs. The Test annotation is the original `NOD_Sony_Nikon_test.json` saved under the filename shown. The two marker files contain `{"images": [], "annotations": [], "categories": [...]}`, with `categories` copied from the Test annotation.
+For both evaluation protocols, prepare the following root using the 721 official NOD RGB JPEGs. Download the [original combined Test annotation](https://raw.githubusercontent.com/igor-morawski/NOD/main/annotations/Combined/NOD_Sony_Nikon_test.json) and save it byte-for-byte under the filename shown. The two marker files contain `{"images": [], "annotations": [], "categories": [...]}`, with `categories` copied from the Test annotation.
 
 ```text
 nod-test/
