@@ -1,0 +1,27 @@
+{
+  "cohort": "NOD-RGB-TRAINED-TEST721-20261115",
+  "slug": "rf-detr-nod-rgb-trained-test721-s42",
+  "annotation_sha256": "00130a8f49590c21047ca1d057fe94016912a67ad98f6ac8cce04fa52e585e77",
+  "sources": [
+    {
+      "name": "m0",
+      "file": "rf-detr-nod-rgb-m0-s42-10e_best.pth",
+      "sha256": "a8f4144c15e26f02a2634160233842dcc3d3cf8341d54e382eb63582ab1ed846"
+    },
+    {
+      "name": "sht",
+      "file": "rf-detr-nod-rgb-sht-s42-10e_best.pth",
+      "sha256": "4b4bea6de98ba0782ff310bd1cf4e7c731714aef3a5c351e04922351122bb1c5"
+    },
+    {
+      "name": "mal_sht",
+      "file": "rf-detr-nod-rgb-mal-sht-s42-10e_best.pth",
+      "sha256": "9d90b1ae6807fb6f2402c9701fced13611ea465ffa8ac0dd347adccbff3b0a96"
+    }
+  ],
+  "candidates": [
+    "m0",
+    "sht",
+    "mal_sht"
+  ]
+}

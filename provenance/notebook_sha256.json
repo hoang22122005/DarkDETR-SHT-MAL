@@ -1,0 +1,47 @@
+[
+  {
+    "protocol": "exdark_train",
+    "variant": "baseline",
+    "notebook_sha256": "578f40f98fe3968ef8f7f72a6b7132a6ae2e430f1055f0d086db3c021c15266b"
+  },
+  {
+    "protocol": "exdark_train",
+    "variant": "sht",
+    "notebook_sha256": "b7fa263d78153826b31c68704302d437076359e07eb8cc7288db4ffc9583e108"
+  },
+  {
+    "protocol": "exdark_train",
+    "variant": "sht-mal",
+    "notebook_sha256": "ad72a7da51a1d174ed439a6eed13445fe214d72481dd3f2a6b3044f05556aa3f"
+  },
+  {
+    "protocol": "exdark_eval",
+    "variant": "test",
+    "notebook_sha256": "b1f88ddd2c153351dc178ef628b9e1ab6e3e10e469690b833d3e169ca3c7bd9a"
+  },
+  {
+    "protocol": "nod",
+    "variant": "baseline",
+    "notebook_sha256": "0e7602fa14ace0d8f796db407d56d20bc3fdab7b316a9320e5d08e68ccc390ef"
+  },
+  {
+    "protocol": "nod",
+    "variant": "sht",
+    "notebook_sha256": "5753d761dd6084a445571bae9cebdc0f4d336d0012b483ed705fc50b633f0b8b"
+  },
+  {
+    "protocol": "nod",
+    "variant": "sht-mal",
+    "notebook_sha256": "8a0f4d50b79ce5de26061d940f5ad05a6dd7fbfcdd700a0983c80af43c0cb97d"
+  },
+  {
+    "protocol": "nod_external",
+    "variant": "zero-shot",
+    "notebook_sha256": "7cb8df731d1ac3d5ad7f3a28d6d4a7a554b9b9d43d607deca4ecbe36d8b78fc4"
+  },
+  {
+    "protocol": "nod_supervised",
+    "variant": "test",
+    "notebook_sha256": "f6ec741d02624f7d7e0b572266d41fe9962394c6ae9b24a5f72ee819722e2def"
+  }
+]

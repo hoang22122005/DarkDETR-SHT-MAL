@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Please cite the companion manuscript when using this software."
+title: "DarkDETR-SHT-MAL"
+type: software
+authors:
+  - given-names: Dang
+    family-names: Hoang
+    orcid: "https://orcid.org/0009-0007-8922-6071"
+  - given-names: Duc Anh
+    family-names: Nguyen
+repository-code: "https://github.com/hoang22122005/DarkDETR-SHT-MAL"
+preferred-citation:
+  type: manuscript
+  title: "Semantic Head Transplant and Gated Matchability-Aware Loss for Low-Light Object Detection with RF-DETR"
+  authors:
+    - given-names: Dang
+      family-names: Hoang
+      orcid: "https://orcid.org/0009-0007-8922-6071"
+    - given-names: Duc Anh
+      family-names: Nguyen

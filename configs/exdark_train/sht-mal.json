@@ -1,0 +1,61 @@
+{
+  "cohort": "COCO-HOLDOUT72-8-20-S42",
+  "annotation_sha256": {
+    "train": "c8d0816d81b20b1961d09f92cf528e5357507ec49d891838bdcf1e4821eee676",
+    "valid": "2cc19d042a7f4addf19c4929e676f27893658c591da7967b5137efd9b81e392d",
+    "test": "22da1a959646f78e60914321209ede9de205508565eb1997184b3330efff38d8"
+  },
+  "counts": {
+    "train": 5301,
+    "valid": 589,
+    "test": 1473
+  },
+  "epochs": 10,
+  "run": "mal",
+  "mode": "mal",
+  "seed": 42,
+  "slug": "rf-detr-exdark-h72820-mal-s42-10e",
+  "lr": 0.0001,
+  "lr_encoder": 1e-05,
+  "warmup_epochs": 1.0,
+  "strict_project_convergence": true,
+  "faithful_losses": true,
+  "criterion_parameters": true,
+  "plateau_min_delta_ap_points": 0.1,
+  "plateau_patience_epochs": 3,
+  "split": {
+    "annotation_sha256": {
+      "train": "c8d0816d81b20b1961d09f92cf528e5357507ec49d891838bdcf1e4821eee676",
+      "valid": "2cc19d042a7f4addf19c4929e676f27893658c591da7967b5137efd9b81e392d",
+      "test": "22da1a959646f78e60914321209ede9de205508565eb1997184b3330efff38d8"
+    },
+    "train_box_counts": [
+      795,
+      1032,
+      1196,
+      515,
+      2070,
+      646,
+      1685,
+      1206,
+      746,
+      790,
+      5433,
+      1079
+    ]
+  },
+  "preflight_keywords": [
+    "model.class_embed.weight",
+    "criterion.intervention.gate_enc",
+    "criterion.intervention.gate_dec"
+  ],
+  "allowed_zero_grad_step1": [
+    "criterion.intervention.gate_enc",
+    "criterion.intervention.gate_dec"
+  ],
+  "preflight_probe_updates": 2,
+  "convergence_groups": {
+    "head": "class_embed",
+    "new_loss": "criterion.intervention.gate"
+  }
+}

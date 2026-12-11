@@ -1,0 +1,33 @@
+{
+  "cohort": "NOD-EXTERNAL-RGB-JPEG-TEST-20261114",
+  "slug": "rf-detr-exdark-nod-rgb-test721-s42-a",
+  "seed": 42,
+  "annotation_sha256": "00130a8f49590c21047ca1d057fe94016912a67ad98f6ac8cce04fa52e585e77",
+  "bundle_sha256": "5bca0b0fe23e7b0ee3ccff5b098385f87b8142e9fac8574fbf8009e44e112542",
+  "source_exdark_split": "5301/589/1473",
+  "sources": [
+    {
+      "name": "m0",
+      "checkpoint_sha256": "6d79c094c3accd5a56fc881175b910126f400e6e2e809818e05df5bd619d82c2",
+      "selected_epoch": 9
+    },
+    {
+      "name": "sht",
+      "checkpoint_sha256": "1c63f8cb80e4eefd2a39cf0b31558d9f29349d626de9af801fb66e3163486cab",
+      "selected_epoch": 6
+    },
+    {
+      "name": "mal",
+      "checkpoint_sha256": "bd97db66ef6561164b034fbac78972ed1b8b03f4ddbe9182a84f79a65450e304",
+      "selected_epoch": 6
+    }
+  ],
+  "candidates": [
+    "m0",
+    "sht",
+    "mal"
+  ],
+  "no_nod_training_or_selection": true,
+  "license": "CC BY-NC-SA 2.0",
+  "input_format": "RGB/JPEG"
+}

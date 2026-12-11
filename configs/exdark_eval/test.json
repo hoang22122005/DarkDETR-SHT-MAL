@@ -1,0 +1,19 @@
+{
+  "cohort": "COCO-HOLDOUT72-8-20-S42",
+  "annotation_sha256": {
+    "train": "c8d0816d81b20b1961d09f92cf528e5357507ec49d891838bdcf1e4821eee676",
+    "valid": "2cc19d042a7f4addf19c4929e676f27893658c591da7967b5137efd9b81e392d",
+    "test": "22da1a959646f78e60914321209ede9de205508565eb1997184b3330efff38d8"
+  },
+  "counts": {
+    "train": 5301,
+    "valid": 589,
+    "test": 1473
+  },
+  "epochs": 10,
+  "checkpoints": {
+    "baseline": "6d79c094c3accd5a56fc881175b910126f400e6e2e809818e05df5bd619d82c2",
+    "sht": "1c63f8cb80e4eefd2a39cf0b31558d9f29349d626de9af801fb66e3163486cab",
+    "sht-mal": "bd97db66ef6561164b034fbac78972ed1b8b03f4ddbe9182a84f79a65450e304"
+  }
+}

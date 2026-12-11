@@ -1,0 +1,19 @@
+{
+  "cohort": "NOD-RGB-TRAIN-EXDARK-TRANSFER-20261115",
+  "mode": "sht",
+  "slug": "rf-detr-nod-rgb-sht-s42-10e",
+  "seed": 42,
+  "epochs": 10,
+  "warmup_epochs": 1,
+  "lr": 5e-05,
+  "lr_encoder": 1e-05,
+  "criterion_parameters": false,
+  "train_images": 5777,
+  "valid_images": 721,
+  "test_images_isolated": 721,
+  "classes": [
+    "person",
+    "bicycle",
+    "car"
+  ]
+}
