@@ -105,7 +105,7 @@ class NODCollector(Callback):
                           res['labels'].detach().cpu().tolist(), strict=True)
             for box, score, label in entries:
                 if not math.isfinite(score) or any(not math.isfinite(x) for x in box):
-                    raise RuntimeError('Non-finite detection')
+                    raise RuntimeError('Non-finite NOD detection. Retry with --fp32.')
                 if label not in MODEL_TO_NOD or score <= 0.001:
                     continue
                 left, top, right, bottom = box
@@ -138,13 +138,14 @@ def _metrics(gt: COCO, detections: list[dict], ids: list[int]) -> dict:
 
 
 def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO,
-                  cameras: dict[str, list[int]], dest: Path) -> dict:
+                  cameras: dict[str, list[int]], dest: Path, *, fp32: bool) -> dict:
     from rfdetr.training import RFDETRDataModule, RFDETRModelModule
     import rfdetr.training as training
     import rfdetr.training.module_model as model_module
 
     cfg = build_matched_control_cfg('arch09_mpdiou', {'slug': f'nod-rgb-{name}'})
     mc, tc = build_model_and_train_configs(cfg, data_dir, dest / f'tmp_{name}')
+    tc = tc.model_copy(update={'compute_test_loss': False, 'amp_dtype': None if fp32 else 'fp16'})
     old_builder = model_module.build_model_from_config
     model_module.build_model_from_config = build_without_backbone_download
     try:
@@ -188,7 +189,8 @@ def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO,
     return answer
 
 
-def run(config: dict, *, dataset: Path | None = None, output: Path = Path('/kaggle/working')) -> dict:
+def run(config: dict, *, dataset: Path | None = None, output: Path = Path('/kaggle/working'),
+        fp32: bool = False) -> dict:
     if config['cohort'] != 'NOD-EXTERNAL-RGB-JPEG-TEST-20261114' or config['seed'] != 42:
         raise RuntimeError('NOD external protocol mismatch')
     allowed = {'m0', 'sht', 'mal', 'dfm', 'duo_mal_dfm'}
@@ -219,13 +221,14 @@ def run(config: dict, *, dataset: Path | None = None, output: Path = Path('/kagg
     write_json(dest / 'frozen_eval_plan.json', config)
     results = []
     for name in config['candidates']:
-        results.append(_evaluate_one(name, states[name], data_dir, gt, cameras, dest))
+        results.append(_evaluate_one(name, states[name], data_dir, gt, cameras, dest, fp32=fp32))
         write_json(dest / 'results_partial.json', {'results': results})
     report = {'cohort': config['cohort'], 'annotation_sha256': config['annotation_sha256'],
               'bundle_sha256': config['bundle_sha256'], 'input_format': 'RGB/JPEG',
               'test_images': 721, 'camera_images': {k: len(v) for k, v in cameras.items()},
               'class_map_nod_to_exdark': NOD_TO_EXDARK, 'zero_area_gt_retained': 1,
-              'no_nod_training_or_model_selection': True, 'results': results}
+              'no_nod_training_or_model_selection': True, 'eval_precision': 'fp32' if fp32 else 'fp16',
+              'results': results}
     write_json(output / f'{config["slug"]}_results.json', report)
     print(f'NOD_RGB_SHARD_COMPLETE slug={config["slug"]} models={len(results)}', flush=True)
     return report

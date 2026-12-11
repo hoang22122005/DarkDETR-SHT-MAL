@@ -67,7 +67,8 @@ class Collector(Callback):
                           res["labels"].cpu().tolist(), strict=True)
             valid = []
             for box, score, label in entries:
-                assert math.isfinite(score) and all(map(math.isfinite, box))
+                if not math.isfinite(score) or not all(map(math.isfinite, box)):
+                    raise RuntimeError(f"Non-finite detection on image {image_id}. Retry with --fp32.")
                 x, y, right, bottom = box
                 if 0 <= label < 12 and right > x and bottom > y and score > 0.001:
                     valid.append((score, int(label), [x, y, right - x, bottom - y]))
@@ -83,7 +84,7 @@ class Collector(Callback):
         self.collect(outputs)
 
 
-def evaluate(path, expected, root, split, gt, predictions_path):
+def evaluate(path, expected, root, split, gt, predictions_path, *, fp32=False):
     collector = Collector()
     original_training, original_impl = training.build_trainer, trainer_impl.build_trainer
 
@@ -99,7 +100,8 @@ def evaluate(path, expected, root, split, gt, predictions_path):
         assert restored.keys() == expected.keys()
         assert all(t.dtype == expected[k].dtype and torch.equal(t.cpu(), expected[k]) for k, t in restored.items())
         model.evaluate(split=split, dataset_dir=str(root), device="cuda:0", resolution=704,
-                       batch_size=2, num_workers=2, log_per_class_metrics=False, fp16_eval=False)
+                       batch_size=2, num_workers=2, log_per_class_metrics=False,
+                       compute_test_loss=False, amp_dtype=None if fp32 else "auto")
         del model
     finally:
         training.build_trainer, trainer_impl.build_trainer = original_training, original_impl

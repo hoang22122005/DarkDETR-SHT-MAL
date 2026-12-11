@@ -103,7 +103,7 @@ class NODTrainedCollector(Callback):
             )
             for box, score, label in entries:
                 if not math.isfinite(score) or any(not math.isfinite(x) for x in box):
-                    raise RuntimeError("Non-finite detection")
+                    raise RuntimeError("Non-finite NOD detection. Retry with --fp32.")
                 if label not in MODEL_TO_NOD or score <= 0.001:
                     continue
                 left, top, right, bottom = box
@@ -135,7 +135,8 @@ def _metrics(gt: COCO, detections: list[dict], ids: list[int]) -> dict:
     return {"images": len(ids), "coco": summary, "per_class_ap": per_class}
 
 
-def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO, cameras: dict[str, list[int]], dest: Path) -> dict:
+def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO, cameras: dict[str, list[int]], dest: Path,
+                  *, fp32: bool) -> dict:
     from rfdetr.config import RFDETRLargeConfig, TrainConfig
     from rfdetr.training import RFDETRDataModule, RFDETRModelModule
     import rfdetr.training as training
@@ -151,7 +152,8 @@ def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO, cameras: dic
         grad_accum_steps=8,
         num_workers=2,
         pack_targets=False,
-        amp_dtype="fp16",
+        amp_dtype=None if fp32 else "fp16",
+        compute_test_loss=False,
         multi_scale=False,
         scale_jitter=False,
         class_names=NOD_CLASSES,
@@ -210,7 +212,7 @@ def _evaluate_one(name: str, state: dict, data_dir: Path, gt: COCO, cameras: dic
 
 
 def run(config: dict[str, Any], *, dataset: Path | None = None, checkpoints: Path | None = None,
-        output: Path = Path("/kaggle/working")) -> dict[str, Any]:
+        output: Path = Path("/kaggle/working"), fp32: bool = False) -> dict[str, Any]:
     data_dir = _prepare_test_bundle(config["annotation_sha256"]) if dataset is None else dataset.resolve()
     annotation = data_dir / "test/_annotations.coco.json"
     if sha(annotation) != config["annotation_sha256"]:
@@ -246,7 +248,7 @@ def run(config: dict[str, Any], *, dataset: Path | None = None, checkpoints: Pat
     dest.mkdir(parents=True, exist_ok=True)
     results = []
     for name in config["candidates"]:
-        results.append(_evaluate_one(name, states[name], data_dir, gt, cameras, dest))
+        results.append(_evaluate_one(name, states[name], data_dir, gt, cameras, dest, fp32=fp32))
         write_json(dest / "results_partial.json", {"results": results})
 
     report = {
@@ -255,6 +257,7 @@ def run(config: dict[str, Any], *, dataset: Path | None = None, checkpoints: Pat
         "test_images": 721,
         "camera_images": {k: len(v) for k, v in cameras.items()},
         "checkpoints": ckpt_meta,
+        "eval_precision": "fp32" if fp32 else "fp16",
         "results": results,
     }
     write_json(output / f"{config['slug']}_results.json", report)

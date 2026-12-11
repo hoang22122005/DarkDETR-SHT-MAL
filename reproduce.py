@@ -35,6 +35,13 @@ def check_annotation(dataset, split, cfg, check_images=True):
     return annotation
 
 
+def select_nod_variant(cfg, variant, final):
+    if variant is None:
+        return cfg
+    name = {"baseline": "m0", "sht": "sht", "sht-mal": final}[variant]
+    return {**cfg, "candidates": [name], "sources": [source for source in cfg["sources"] if source["name"] == name]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -48,6 +55,7 @@ def main():
     test.add_argument("--dataset", type=Path, required=True)
     test.add_argument("--checkpoint", type=Path, required=True)
     test.add_argument("--output", type=Path, required=True)
+    test.add_argument("--fp32", action="store_true", help="Use full precision on GPUs with mixed-precision overflows.")
     inspect = commands.add_parser("verify-exdark")
     inspect.add_argument("--dataset", type=Path, required=True)
     inspect.add_argument("split", nargs="+", choices=("train", "valid", "test"))
@@ -58,6 +66,8 @@ def main():
     for command in (nod_zero, nod_supervised):
         command.add_argument("--dataset", type=Path, help="Prepared NOD Test root. Defaults to the Kaggle input layout.")
         command.add_argument("--output", type=Path, default=Path("/kaggle/working"), help="Parent directory for results.")
+        command.add_argument("--fp32", action="store_true", help="Use full precision on GPUs with mixed-precision overflows.")
+        command.add_argument("--variant", choices=variants, help="Evaluate one configuration. Defaults to all three.")
     nod_supervised.add_argument("--checkpoints", type=Path, help="Directory with the three downloaded NOD checkpoints.")
     args = parser.parse_args()
 
@@ -100,7 +110,8 @@ def main():
         expected = torch.load(checkpoint, map_location="cpu", weights_only=True)["model"]
         args.output.mkdir(parents=True, exist_ok=True)
         result = evaluate(checkpoint, expected, dataset, "test", COCO(str(annotation)),
-                          args.output / "predictions.json")
+                          args.output / "predictions.json", fp32=args.fp32)
+        result["eval_precision"] = "fp32" if args.fp32 else "upstream-default"
         (args.output / "metrics.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     elif args.command == "nod-train":
         sys.path.insert(0, str(ROOT / "src/nod"))
@@ -111,12 +122,14 @@ def main():
         sys.path.insert(0, str(ROOT / "src/nod_external"))
         from rfdetr_exdark.nod_external_rgb_eval import run
 
-        run(config("nod_external", "zero-shot"), dataset=args.dataset, output=args.output)
+        cfg = select_nod_variant(config("nod_external", "zero-shot"), args.variant, final="mal")
+        run(cfg, dataset=args.dataset, output=args.output, fp32=args.fp32)
     else:
         sys.path.insert(0, str(ROOT / "src/nod_supervised"))
         from rfdetr_exdark.nod_trained_test_eval import run
 
-        run(config("nod_supervised", "test"), dataset=args.dataset, checkpoints=args.checkpoints, output=args.output)
+        cfg = select_nod_variant(config("nod_supervised", "test"), args.variant, final="mal_sht")
+        run(cfg, dataset=args.dataset, checkpoints=args.checkpoints, output=args.output, fp32=args.fp32)
 
 
 if __name__ == "__main__":

@@ -71,6 +71,8 @@ python reproduce.py exdark-test sht-mal \
 
 Replace `sht-mal` with `baseline` or `sht` for the matched controls. Exact replay checks the archived checkpoint SHA-256. A fresh training run's checkpoint must not be substituted for the archived one when reporting exact replay.
 
+If the evaluation reports non-finite detections on your GPU, add `--fp32`. This runs the same checkpoint and COCO evaluator in full precision. Compare the resulting AP with the archived scores allowing for differences in hardware and arithmetic precision.
+
 ### NOD
 
 For both evaluation protocols, prepare the following root using the 721 official NOD RGB JPEGs. Download the [original combined Test annotation](https://raw.githubusercontent.com/igor-morawski/NOD/main/annotations/Combined/NOD_Sony_Nikon_test.json) and save it byte-for-byte under the filename shown. The two marker files contain `{"images": [], "annotations": [], "categories": [...]}`, with `categories` copied from the Test annotation.
@@ -93,6 +95,8 @@ python reproduce.py nod-zero-shot --dataset /path/to/nod-test --output outputs
 python reproduce.py nod-supervised-test --dataset /path/to/nod-test \
   --checkpoints /path/to/nod-weights --output outputs
 ```
+
+Both NOD evaluation commands accept `--variant sht-mal` to evaluate only the final model, or `--fp32` to use full precision. Save the JSON annotations as UTF-8 without a byte-order mark.
 
 For NOD training on Kaggle, attach the official `NOD_Sony_Nikon_train.json`, `NOD_Sony_Nikon_val.json`, their JPEGs or camera archives, and the matching ExDark checkpoint under its short filename (`m0.pth`, `sht.pth` or `mal.pth`) in `/kaggle/input`.
 
